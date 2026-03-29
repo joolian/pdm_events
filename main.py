@@ -88,9 +88,15 @@ class Events:
                 (self._events['available'] == 'Y')
         )
         self._events['undecided'] = (
-                (self._events['dancer'] == True) &
-                (self._events['musician'] == False) &
+            ((self._events['dancer'] == True) |
+                (self._events['musician'] == True)) &
                 (self._events['available'] == 'U')
+        )
+
+        self._events['declined'] = (
+                ((self._events['dancer'] == True) |
+                 (self._events['musician'] == True)) &
+                (self._events['available'] == 'N')
         )
 
     def get_event_descriptions(self):
@@ -102,7 +108,8 @@ class Events:
             number_playing=('playing', 'sum'),
             number_dancing=('dancing', 'sum'),
             number_playing_dancing=('playing_dancing', 'sum'),
-            number_undecided=('undecided', 'sum')
+            number_undecided=('undecided', 'sum'),
+            number_declined=('declined', 'sum')
         )
         self._report = self._report.merge(
             right=self._event_member_status,
@@ -125,7 +132,7 @@ class Events:
         return ', '.join(result)
 
     def _get_event_member_status(self):
-        status_cols = ['dancing', 'playing', 'playing_dancing', 'undecided']
+        status_cols = ['dancing', 'playing', 'playing_dancing', 'undecided', 'declined']
         event_titles = self._events_description['title'].tolist()
         self._event_member_status = pd.DataFrame(
             [[self._categorise_members(category, title) for category in status_cols]
@@ -168,6 +175,7 @@ if __name__ == "__main__":
     events_csv = data_path / 'dates2-5.csv'
     members_csv = data_path / 'pdm_active_members.csv'
     members = Members(path=members_csv)
+    members.df.to_csv(results_path / 'active_members.csv')
     events = Events(path=events_csv, members=members.df)
 
     report_df = events.report.copy()
@@ -190,7 +198,8 @@ if __name__ == "__main__":
         'playing': 40,
         'dancing': 40,
         'playing & dancing': 40,
-        'undecided': 40
+        'undecided': 40,
+        'declined': 40
     }
     report_filename = 'events_summary_' + datetime.datetime.now().strftime('%-d%m%Y_%H%M') + '.xlsx'
     writer = pd.ExcelWriter(results_path / report_filename, engine='xlsxwriter')
@@ -231,10 +240,12 @@ if __name__ == "__main__":
         '# dancing': 'The number of dancers who are not musicians who have said Yes',
         '# playing & dancing': 'The number of musicians who are also dancers that have said Yes',
         '# undecided': 'The number of musicians and dancers who are undecided',
+        '# declined': 'The number of musicians and dancers who said No',
         'dancing': 'The names of dancers who are not musicians who have said Yes',
         'playing': 'The names of musicians and have who have said Yes',
         'playing & dancing': 'The names of musicians who are also dancers that have said Yes',
-        'undecided': 'The names of musicians and dancers who are undecided'
+        'undecided': 'The names of musicians and dancers who are undecided',
+        'declined': 'The names of musicians and dancers who said No'
     }
     meta_worksheet = workbook.add_worksheet('meta')
     meta_worksheet.write(0, 0, 'Description of columns', title_format)
